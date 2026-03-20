@@ -1588,6 +1588,16 @@ pub fn extern_args(
                 // Example: a bin needs `rlib` for dependencies, it cannot use rmeta.
                 for output in outputs.iter() {
                     if output.flavor == FileFlavor::Linkable {
+                        // On z/OS, never pass runtime .so to rustc.
+                        // rustc must link against the .so.rlib library instead.
+                        if build_runner.bcx.target_data.info().os == "zos" {
+                            if let Some(ext) = output.path.extension() {
+                                if ext == "so" {
+                                    // Skip runtime-only shared object
+                                    continue;
+                                }
+                            }
+                        }
                         pass(&output.path);
                     }
                 }
